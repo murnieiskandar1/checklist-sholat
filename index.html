@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checklist Sholat Harian</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f4f7f4;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:500px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+
+h1{
+    text-align:center;
+    color:#2e7d32;
+}
+
+.card{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px;
+    margin:10px 0;
+    border:1px solid #ddd;
+    border-radius:10px;
+}
+
+.progress{
+    margin-top:20px;
+}
+
+.progress-bar{
+    height:20px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+    width:0%;
+    background:#2e7d32;
+    transition:.3s;
+}
+
+.stats{
+    margin-top:20px;
+    text-align:center;
+}
+
+.today{
+    text-align:center;
+    color:#666;
+    margin-bottom:15px;
+}
+
+input[type="checkbox"]{
+    width:22px;
+    height:22px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🕌 Checklist Sholat</h1>
+
+<div class="today" id="today"></div>
+
+<div id="checklist"></div>
+
+<div class="progress">
+    <p><strong>Pencapaian Hari Ini</strong></p>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <p id="percentText">0%</p>
+</div>
+
+<div class="stats">
+    <h3>🔥 Streak Harian</h3>
+    <p id="streak">0 Hari</p>
+</div>
+
+</div>
+
+<script>
+
+const prayers = [
+    "Subuh",
+    "Dzuhur",
+    "Ashar",
+    "Maghrib",
+    "Isya"
+];
+
+const today = new Date().toISOString().split("T")[0];
+
+document.getElementById("today").innerText =
+    "Tanggal: " + new Date().toLocaleDateString("id-ID");
+
+const checklist = document.getElementById("checklist");
+
+let savedData =
+    JSON.parse(localStorage.getItem(today)) || {};
+
+prayers.forEach(prayer => {
+
+    const checked = savedData[prayer] || false;
+
+    const div = document.createElement("div");
+    div.className = "card";
+
+    div.innerHTML = `
+        <span>${prayer}</span>
+        <input type="checkbox"
+               ${checked ? "checked" : ""}
+               onchange="savePrayer('${prayer}', this.checked)">
+    `;
+
+    checklist.appendChild(div);
+
+});
+
+function savePrayer(prayer, checked){
+
+    let data =
+        JSON.parse(localStorage.getItem(today)) || {};
+
+    data[prayer] = checked;
+
+    localStorage.setItem(
+        today,
+        JSON.stringify(data)
+    );
+
+    updateProgress();
+}
+
+function updateProgress(){
+
+    let data =
+        JSON.parse(localStorage.getItem(today)) || {};
+
+    let completed =
+        prayers.filter(p => data[p]).length;
+
+    let percent =
+        Math.round(completed / prayers.length * 100);
+
+    document.getElementById("progressFill")
+        .style.width = percent + "%";
+
+    document.getElementById("percentText")
+        .innerText = percent + "%";
+
+    updateStreak();
+}
+
+function updateStreak(){
+
+    let streak = 0;
+
+    for(let i=0;i<365;i++){
+
+        let d = new Date();
+
+        d.setDate(d.getDate()-i);
+
+        let key =
+            d.toISOString().split("T")[0];
+
+        let data =
+            JSON.parse(localStorage.getItem(key));
+
+        if(
+            data &&
+            prayers.every(p => data[p] === true)
+        ){
+            streak++;
+        }else{
+            break;
+        }
+    }
+
+    document.getElementById("streak")
+        .innerText = streak + " Hari";
+}
+
+updateProgress();
+
+</script>
+
+</body>
+</html>
